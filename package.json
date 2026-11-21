@@ -1,0 +1,59 @@
+{
+  "name": "pingoline",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Official Node.js and TypeScript SDK for PingoLine - Automated Order Confirmation Calls, SMS Gateway, IVR & PBX Telephony.",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": {
+        "import": "./dist/index.d.ts",
+        "require": "./dist/index.d.cts"
+      },
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format cjs,esm --dts --clean",
+    "test": "node --test tests/**/*.test.js",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "pingoline",
+    "order-confirmation",
+    "bangladesh",
+    "telephony",
+    "ivr",
+    "sms",
+    "voip",
+    "call-center",
+    "ecommerce",
+    "cod"
+  ],
+  "author": "PingoLine <hello@pingoline.com> (https://pingoline.com)",
+  "homepage": "https://pingoline.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sakifistiak/pingoline-node-sdk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sakifistiak/pingoline-node-sdk/issues"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
