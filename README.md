@@ -48,6 +48,7 @@ const result = await pingoline.createOrderCall({
   phone: '01712345678',
   customer_name: 'Tanvir Hossain',
   amount: 1750,
+  items: [{ name: 'Cotton Panjabi', quantity: 1 }], // read out when Dynamic Voice is on
   language: 'bn', // 'bn' or 'en'
   send_sms: true, // Send SMS fallback if call unanswered
   sms_message: 'Your order ORD-98214 is awaiting confirmation.',

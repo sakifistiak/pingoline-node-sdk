@@ -13,6 +13,8 @@ export interface CreateOrderCallParams {
   customer_name?: string;
   amount?: number;
   currency?: string;
+  /** What was ordered: with the dynamic voice on, the call says the product names. */
+  items?: Array<{ name: string; quantity?: number }>;
   language?: OrderCallLanguage;
   number?: string;
   callback_url?: string;
@@ -29,6 +31,7 @@ export interface OrderCall {
   customer_name: string | null;
   amount: number | null;
   currency: string;
+  items?: Array<{ name: string; quantity: number }>;
   status: 'queued' | 'calling' | 'retrying' | 'confirmed' | 'cancelled' | 'no_answer' | 'failed';
   dtmf_result: string | null;
   attempts: number;
