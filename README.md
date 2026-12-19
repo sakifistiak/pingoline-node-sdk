@@ -61,7 +61,27 @@ console.log(result.data.id); // e.g. 'oc_9f2a8c'
 
 ```typescript
 const call = await pingoline.getOrderCall('oc_9f2a8c');
-console.log(call.data.status); // 'confirmed', 'cancelled', 'no_answer', etc.
+console.log(call.data.status); // 'confirmed', 'cancelled', 'no_response', 'unreached', etc.
+```
+
+#### Multi-Seller Platform Example
+
+Use one PingoLine account for multiple sellers by passing `shop_name` (spoken on the call instead of your account name), a unique `order_id` across sellers, and `metadata.seller_id`:
+
+```typescript
+await pingoline.createOrderCall({
+  order_id: 'seller42-1001',
+  phone: '01712345678',
+  shop_name: 'Rahman Fashion',
+  customer_name: 'Tanvir Hossain',
+  amount: 1750,
+  metadata: { seller_id: 42 },
+});
+
+// List calls for one seller
+const sellerCalls = await pingoline.listOrderCalls({
+  metadata: { seller_id: 42 },
+});
 ```
 
 ---
@@ -142,12 +162,22 @@ console.log(balance);
 
 ### 4. Telephony & PBX Click-to-Call
 
+Works from any CRM, helpdesk or app, no add-on needed. The agent's extension rings first; when they answer, the customer is dialled.
+
 ```typescript
 await pingoline.originateCall({
-  extension: '101', // Your PBX agent extension
-  phone: '01712345678', // Customer phone number
+  extension: '101',          // Agent's extension: it rings first
+  phone: '01712345678',      // Customer (spaces, dashes, +880 are fine)
+  reference: 'order-1001',   // Optional: your own id
 });
+
+// Later: duration, cost and recording of that call
+const { data } = await pingoline.getCalls({ reference: 'order-1001' });
 ```
+
+A second click for the same extension within 8 seconds throws `PingoLineError` with `status` 409 and `code` `'call_already_started'`, so a double click never rings twice.
+
+**CRM Integration add-on:** `crmOriginateCall()` (also sends `call.answered` / `call.ended` webhooks with your reference), `crmCalls({ updated_since })`, `crmLiveCalls()`, `crmExtensions()`, `crmStatus()`. Verify those webhooks with `verifyWebhook(rawBody, req.headers['x-xpbx-signature'])`.
 
 ---
 
