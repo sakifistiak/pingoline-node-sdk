@@ -5,7 +5,10 @@ import {
   ValidationError,
 } from './errors.js';
 import type {
+  CrmCallsParams,
   CreateOrderCallParams,
+  ListCallsParams,
+  OriginateCallResult,
   ListOrderCallsParams,
   OriginateCallParams,
   PingoLineOptions,
@@ -49,6 +52,13 @@ export class PingoLine {
     const query = new URLSearchParams();
     if (params.order_id) query.set('order_id', params.order_id);
     if (params.status) query.set('status', params.status);
+    if (params.metadata) {
+      for (const [key, value] of Object.entries(params.metadata)) {
+        if (value !== undefined && value !== null) {
+          query.set(`metadata[${key}]`, String(value));
+        }
+      }
+    }
     if (params.per_page) query.set('per_page', String(params.per_page));
     if (params.page) query.set('page', String(params.page));
 
@@ -86,14 +96,57 @@ export class PingoLine {
   |--------------------------------------------------------------------------
   */
 
-  public async originateCall(params: OriginateCallParams): Promise<{ data: any }> {
+  /**
+   * Click-to-call: rings the agent's extension first; when they answer, the PBX
+   * dials the phone. Works from any system, no add-on needed. A second request
+   * for the same extension within 8 seconds throws a PingoLineError with
+   * status 409 and code 'call_already_started'.
+   */
+  public async originateCall(params: OriginateCallParams): Promise<{ data: OriginateCallResult }> {
     return this.request('POST', '/calls/originate', params);
   }
 
-  public async getCalls(params: Record<string, any> = {}): Promise<{ data: any[] }> {
-    const query = new URLSearchParams(params as Record<string, string>);
-    const qs = query.toString();
-    return this.request('GET', `/calls${qs ? `?${qs}` : ''}`);
+  public async getCalls(params: ListCallsParams = {}): Promise<{ data: any[]; meta?: any }> {
+    return this.request('GET', `/calls${this.query(params)}`);
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | CRM Integration add-on (/crm/*)
+  |--------------------------------------------------------------------------
+  | Everything but crmStatus() needs the "CRM Integration" add-on; without it
+  | a PingoLineError with status 403 and code 'addon_required' is thrown.
+  */
+
+  /** Add-on state, the key's scopes and whether a webhook URL is set. Works without the add-on. */
+  public async crmStatus(): Promise<{ data: any }> {
+    return this.request('GET', '/crm/status');
+  }
+
+  /** Click-to-call from the CRM: the CRM key's webhook also gets call.answered and call.ended for it. */
+  public async crmOriginateCall(params: OriginateCallParams): Promise<{ data: OriginateCallResult }> {
+    return this.request('POST', '/crm/calls/originate', params);
+  }
+
+  /** Call log for syncing: every getCalls() field plus reference and updated_at. */
+  public async crmCalls(params: CrmCallsParams = {}): Promise<{ data: any[]; meta?: any }> {
+    return this.request('GET', `/crm/calls${this.query(params)}`);
+  }
+
+  /** Calls up right now (ringing or answered). */
+  public async crmLiveCalls(): Promise<{ data: any[] }> {
+    return this.request('GET', '/crm/calls/live');
+  }
+
+  /** Extensions with presence (registered, in_call), for mapping staff to extensions. */
+  public async crmExtensions(): Promise<{ data: any[]; meta?: any }> {
+    return this.request('GET', '/crm/extensions');
+  }
+
+  private query(params: object): string {
+    const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '');
+    const qs = new URLSearchParams(entries.map(([k, v]) => [k, String(v)])).toString();
+    return qs ? `?${qs}` : '';
   }
 
   /*

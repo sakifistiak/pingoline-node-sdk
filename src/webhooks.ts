@@ -19,32 +19,86 @@ export class WebhookEvent {
     return this.event === 'order_call.completed';
   }
 
+  /**
+   * Returns the order-call object from `payload.data`. Falls back to the
+   * top-level payload only when `data` is missing (legacy flat payloads).
+   */
+  public getCall(): Record<string, unknown> {
+    const data = this.payload.data;
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      return data;
+    }
+    return this.payload;
+  }
+
   public isConfirmed(): boolean {
-    return this.payload.status === 'confirmed' || this.payload.dtmf_result === 'confirmed';
+    const call = this.getCall();
+    return call.status === 'confirmed' || call.dtmf_result === 'confirmed';
   }
 
   public isCancelled(): boolean {
-    return this.payload.status === 'cancelled' || this.payload.dtmf_result === 'cancelled';
+    const call = this.getCall();
+    return call.status === 'cancelled' || call.dtmf_result === 'cancelled';
   }
 
   public getOrderId(): string | undefined {
-    return this.payload.order_id;
+    const value = this.getCall().order_id;
+    return typeof value === 'string' ? value : undefined;
   }
 
   public getPhone(): string | undefined {
-    return this.payload.phone;
+    const value = this.getCall().phone;
+    return typeof value === 'string' ? value : undefined;
   }
 
+  /**
+   * Get call status: queued, calling, retrying, confirmed, cancelled, agent,
+   * no_response, unreached, or failed.
+   */
   public getStatus(): string | undefined {
-    return this.payload.status;
+    const value = this.getCall().status;
+    return typeof value === 'string' ? value : undefined;
   }
 
-  public getDtmfResult(): string | undefined {
-    return this.payload.dtmf_result;
+  /**
+   * Get the DTMF digit pressed by the customer (e.g. '1', '2', '0').
+   */
+  public getDigit(): string | null {
+    const value = this.getCall().digit;
+    return typeof value === 'string' ? value : null;
   }
 
+  /**
+   * Get the per-call shop name, if one was sent for a multi-seller platform call.
+   */
+  public getShopName(): string | null {
+    const value = this.getCall().shop_name;
+    return typeof value === 'string' ? value : null;
+  }
+
+  /**
+   * Get the call metadata object (empty object when none).
+   */
+  public getMetadata(): Record<string, unknown> {
+    const value = this.getCall().metadata;
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      return value as Record<string, unknown>;
+    }
+    return {};
+  }
+
+  /**
+   * @deprecated Use getDigit() instead. Returns the pressed digit.
+   */
+  public getDtmfResult(): string | null {
+    return this.getDigit();
+  }
+
+  /**
+   * @deprecated The server never sends a call duration; always returns 0.
+   */
   public getDuration(): number {
-    return Number(this.payload.duration_seconds || 0);
+    return 0;
   }
 }
 
