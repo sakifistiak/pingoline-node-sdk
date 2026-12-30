@@ -192,7 +192,7 @@ console.log(balance.data.wallet.balance); // '1500.00'
 
 ## Documentation
 
-Full API and developer documentation: [https://pingoline.com/portal/developers](https://pingoline.com/portal/developers)
+Full API and developer documentation: [https://docs.pingoline.com](https://docs.pingoline.com)
 
 ## Support
 
